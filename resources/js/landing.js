@@ -95,12 +95,17 @@ if (veils.length) {
 }
 
 // Vault door — three.js is heavy, so it loads after the page and only where it is used.
-// Without WebGL, or when saving data, the poster image stays in its place.
+// Without WebGL, or when saving data, a still picture takes its place.
 const vaultDoor = document.querySelector('[data-vault-door]');
-if (vaultDoor && !navigator.connection?.saveData) {
+if (vaultDoor && navigator.connection?.saveData) {
+    vaultDoor.parentElement.dataset.state = 'still';
+} else if (vaultDoor) {
     const mount = () => import('./vault-door')
         .then(({ mountVaultDoor }) => mountVaultDoor(vaultDoor))
-        .catch((error) => console.warn('The vault door stays a picture:', error));
+        .catch((error) => {
+            vaultDoor.parentElement.dataset.state = 'still';
+            console.warn('The vault door stays a picture:', error);
+        });
 
     if (document.readyState === 'complete') {
         mount();

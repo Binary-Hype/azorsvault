@@ -25,6 +25,7 @@ const smooth = (value) => value * value * (3 - 2 * value);
 export const mountVaultDoor = (canvas) => {
     const wideScreen = matchMedia('(min-width: 1024px)');
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const backdrop = canvas.parentElement;
     const sections = [...document.querySelectorAll('[data-scene]')];
 
     const renderer = new WebGLRenderer({ canvas, antialias: true });
@@ -42,6 +43,8 @@ export const mountVaultDoor = (canvas) => {
     let maxPixelRatio = 1.6;
     let stops = [];
     let centres = [];
+    let tops = [];
+    const view = { width: 0, height: 0 };
     const current = new Float32Array(7);
     const target = new Float32Array(7);
     const pointer = { x: 0, y: 0 };
@@ -49,37 +52,42 @@ export const mountVaultDoor = (canvas) => {
     const measure = () => {
         const byScene = cameraStops(wideScreen.matches);
         stops = sections.map((section) => byScene[section.dataset.scene]);
-        centres = sections.map((section, i) => {
-            const { top, height } = section.getBoundingClientRect();
-
-            return i === 0 ? innerHeight / 2 : top + scrollY + height / 2;
-        });
+        const boxes = sections.map((section) => section.getBoundingClientRect());
+        tops = boxes.map(({ top }) => top + scrollY);
+        centres = boxes.map(({ height }, i) => (i === 0 ? view.height / 2 : tops[i] + height / 2));
     };
 
     const resize = () => {
         const pixelRatio = Math.min(devicePixelRatio, maxPixelRatio);
         renderer.setPixelRatio(pixelRatio);
-        renderer.setSize(innerWidth, innerHeight, false);
+        view.width = backdrop.clientWidth;
+        view.height = backdrop.clientHeight;
+        renderer.setSize(view.width, view.height, false);
         composer.setPixelRatio(pixelRatio);
-        composer.setSize(innerWidth, innerHeight);
-        camera.aspect = innerWidth / innerHeight;
+        composer.setSize(view.width, view.height);
+        camera.aspect = view.width / view.height;
         camera.fov = wideScreen.matches ? 48 : 64;
         camera.updateProjectionMatrix();
         measure();
     };
 
+    /* Phones fire resize whenever a browser bar slides away; the scene keeps its size then. */
+    const resizeIfChanged = () => {
+        if (backdrop.clientWidth !== view.width || backdrop.clientHeight !== view.height) {
+            resize();
+        } else {
+            measure();
+        }
+    };
+
     const aim = () => {
-        const middle = scrollY + innerHeight / 2;
+        const middle = scrollY + view.height / 2;
         let i = 0;
         while (i < stops.length - 2 && middle > centres[i + 1]) {
             i++;
         }
 
-        let progress = smooth(clamp((middle - centres[i]) / (centres[i + 1] - centres[i])));
-        if (reducedMotion) {
-            /* Cut between the stops; no flight through the hall. */
-            progress = Math.round(progress);
-        }
+        const progress = smooth(clamp((middle - centres[i]) / (centres[i + 1] - centres[i])));
         for (let k = 0; k < target.length; k++) {
             target[k] = stops[i][k] + (stops[i + 1][k] - stops[i][k]) * progress;
         }
@@ -99,7 +107,6 @@ export const mountVaultDoor = (canvas) => {
     };
 
     const draw = (time, easing) => {
-        aim();
         for (let k = 0; k < current.length; k++) {
             current[k] += (target[k] - current[k]) * easing;
         }
@@ -135,34 +142,86 @@ export const mountVaultDoor = (canvas) => {
         }
     };
 
-    resize();
-    aim();
-    current.set(target);
-    draw(0, 1);
-    canvas.classList.add('is-ready');
+    /*
+     * Reduced motion: no flight through the hall. Each section has one still
+     * view, and a snapshot of the last one dissolves into the next.
+     */
+    const mountStillViews = () => {
+        const snapshot = document.createElement('canvas');
+        snapshot.className = 'vault-dissolve';
+        canvas.after(snapshot);
 
-    /* The poster behind the canvas takes over if the browser drops the context. */
-    canvas.addEventListener('webglcontextlost', () => {
-        renderer.setAnimationLoop(null);
-        canvas.classList.remove('is-ready');
-    });
+        let shown = -1;
+        let dissolving = false;
 
-    if (reducedMotion) {
-        const redraw = () => requestAnimationFrame(() => draw(0, 1));
-        addEventListener('scroll', redraw, { passive: true });
+        const sectionInView = () => {
+            const line = scrollY + innerHeight * 0.55;
+
+            return Math.max(0, tops.findLastIndex((top) => top <= line));
+        };
+
+        const show = (index) => {
+            shown = index;
+            target.set(stops[index]);
+            draw(0, 1);
+        };
+
+        const update = () => {
+            const next = sectionInView();
+            if (dissolving || next === shown) {
+                return;
+            }
+
+            /* Redrawn first: a WebGL canvas can only be copied right after rendering. */
+            draw(0, 1);
+            snapshot.width = canvas.width;
+            snapshot.height = canvas.height;
+            snapshot.getContext('2d').drawImage(canvas, 0, 0);
+            snapshot.classList.add('is-fading');
+            dissolving = true;
+            show(next);
+        };
+
+        snapshot.addEventListener('animationend', () => {
+            snapshot.classList.remove('is-fading');
+            dissolving = false;
+            update();
+        });
+
+        show(sectionInView());
+        backdrop.dataset.state = 'ready';
+
+        addEventListener('scroll', update, { passive: true });
         addEventListener('resize', () => {
-            resize();
-            redraw();
+            resizeIfChanged();
+            show(sectionInView());
         });
         new ResizeObserver(() => {
             measure();
-            redraw();
+            update();
         }).observe(document.querySelector('main'));
+    };
+
+    resize();
+
+    /* The still picture takes over if the browser drops the context. */
+    canvas.addEventListener('webglcontextlost', () => {
+        renderer.setAnimationLoop(null);
+        backdrop.dataset.state = 'still';
+    });
+
+    if (reducedMotion) {
+        mountStillViews();
 
         return;
     }
 
-    addEventListener('resize', resize);
+    aim();
+    current.set(target);
+    draw(0, 1);
+    backdrop.dataset.state = 'ready';
+
+    addEventListener('resize', resizeIfChanged);
     new ResizeObserver(measure).observe(document.querySelector('main'));
     addEventListener('pointermove', (event) => {
         if (event.pointerType === 'mouse') {
@@ -183,6 +242,7 @@ export const mountVaultDoor = (canvas) => {
         }
 
         const time = (now - started) / 1000;
+        aim();
         animate(time);
         draw(time, 1 - Math.exp(-5 * delta));
     });

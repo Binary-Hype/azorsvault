@@ -100,14 +100,22 @@
 @endpush
 
 @push('head')
-    <link rel="preload" as="image" href="/vault-door.webp" media="(min-width: 1024px)">
-    <link rel="preload" as="image" href="/vault-door-mobile.webp" media="(max-width: 1023.98px)">
+    <noscript><style>.vault-backdrop { background-image: url('/vault-door.webp') !important; } .vault-loader { display: none !important; }</style></noscript>
 @endpush
 
 @section('header_class', 'absolute inset-x-0 top-0')
 
 @section('backdrop')
-    <div class="vault-backdrop" aria-hidden="true">
+    <div class="vault-backdrop" data-state="loading" aria-hidden="true">
+        <div class="vault-loader">
+            <div class="relative h-36 w-36 lg:h-44 lg:w-44">
+                <x-seal detailed class="h-full w-full opacity-70"/>
+                <svg viewBox="0 0 168 168" fill="none" class="vault-loader-arc absolute inset-0 h-full w-full">
+                    <circle cx="84" cy="84" r="80" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="110 393" class="text-gold-bright"/>
+                </svg>
+            </div>
+            <span class="font-display text-[20px] text-parchment/80">Opening the vault…</span>
+        </div>
         <canvas data-vault-door></canvas>
         <div class="vault-veil vault-veil-hall is-on" data-veil="hall"></div>
         <div class="vault-veil vault-veil-low" data-veil="low"></div>
