@@ -80,15 +80,34 @@ test('the page paints its atmosphere in gradients, not a blurred overlay', funct
 });
 
 /*
- * The typewriter is gone with the redesign. The incantations are plain text in
- * the markup, so they need no JavaScript to be readable or indexable.
+ * The questions sit in closed <details> elements and the 3D scene loads late,
+ * so every answer has to be in the markup to be readable and indexable.
  */
-test('the incantations are server-rendered text', function () {
-    $response = $this->get('/')->assertOk();
+test('the example questions and answers are server-rendered text', function () {
+    $this->get('/')
+        ->assertOk()
+        ->assertSee('My 6/6 has trample and deathtouch.')
+        ->assertSee('Five. One damage is lethal, the rest tramples over.')
+        ->assertSee('Is my Atraxa deck legal?')
+        ->assertSee('Mana Crypt is banned');
+});
 
-    $response->assertSee('Find me a blue instant under three mana that answers a spell on the stack.')
-        ->assertDontSee('data-typewriter', false)
-        ->assertDontSee('codex-typed', false);
+test('the setup offers a copyable snippet for each supported client', function (string $client, string $snippet) {
+    $this->get('/')
+        ->assertOk()
+        ->assertSee('Copy the setup for '.$client)
+        ->assertSee('data-copy="'.e($snippet).'"', false);
+})->with([
+    'Claude' => fn (): array => ['Claude', url('/mcp/mtg')],
+    'Claude Code' => fn (): array => ['Claude Code', 'claude mcp add --transport http azorsvault '.url('/mcp/mtg')],
+    'ChatGPT' => fn (): array => ['ChatGPT', url('/mcp/mtg')],
+    'Cursor' => fn (): array => ['Cursor', "{\n    \"mcpServers\": {\n        \"azorsvault\": {\n            \"url\": \"".url('/mcp/mtg')."\"\n        }\n    }\n}"],
+    'VS Code' => fn (): array => ['VS Code', 'code --add-mcp \'{"name":"azorsvault","type":"http","url":"'.url('/mcp/mtg').'"}\''],
+]);
+
+test('the still pictures of the vault door exist for browsers without webgl', function () {
+    expect(public_path('vault-door.webp'))->toBeFile()
+        ->and(public_path('vault-door-mobile.webp'))->toBeFile();
 });
 
 test('root names every tool the mcp server exposes', function () {

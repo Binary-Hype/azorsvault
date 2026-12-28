@@ -8,7 +8,7 @@ return [
      * the cached stylesheet and emits the parts these pages render.
      */
     'fonts' => [
-        'default' => 'https://fonts.googleapis.com/css2?family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&family=JetBrains+Mono:wght@400;500&family=Tangerine:wght@700&display=swap',
+        'default' => 'https://fonts.googleapis.com/css2?family=Alegreya:wght@400;500;700&family=Almendra:wght@700&family=JetBrains+Mono:wght@400;500&display=swap',
     ],
 
     /*

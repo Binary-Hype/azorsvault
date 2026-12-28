@@ -14,33 +14,67 @@ html { scroll-behavior: smooth; }
         radial-gradient(ellipse 60% 26% at 12% 62%, rgba(124, 196, 255, 0.07), rgba(6, 11, 26, 0) 70%);
 }
 
-/* Section ground for the alternating band. */
-.codex-band { background: linear-gradient(180deg, rgba(11, 20, 40, 0.55), rgba(11, 20, 40, 0)); }
-
-/* Gilt hairline, drawn under section eyebrows and beside the hero label. */
-.codex-rule {
-    width: 54px;
-    height: 1px;
-    background: linear-gradient(90deg, rgba(201, 164, 76, 0), rgba(201, 164, 76, 0.7));
+/*
+ * The 3D vault door (resources/js/vault-door.js) draws on a fixed canvas. Until
+ * it is ready, and wherever WebGL is missing, the poster stands in for it.
+ */
+.vault-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    background: var(--color-ink) url('/vault-door-mobile.webp') center / cover no-repeat;
 }
 
-.codex-rule-end { background: linear-gradient(90deg, rgba(201, 164, 76, 0.7), rgba(201, 164, 76, 0)); }
+@media (min-width: 1024px) {
+    .vault-backdrop { background-image: url('/vault-door.webp'); }
+}
 
-/* The glow behind the hero seal. Static: a blurred layer is expensive to
-   re-rasterise, so nothing animates its filter. */
-.codex-seal-aura {
+.vault-backdrop canvas { width: 100%; height: 100%; opacity: 0; transition: opacity 0.6s; }
+.vault-backdrop canvas.is-ready { opacity: 1; }
+
+/*
+ * Darkness behind the text. One veil per kind of scene, cross-faded as the
+ * sections pass, so copy never sits straight on the lit scene.
+ */
+.vault-veil { position: absolute; inset: 0; opacity: 0; transition: opacity 0.7s; }
+.vault-veil.is-on { opacity: 1; }
+
+.vault-veil-hall {
+    background:
+        linear-gradient(0deg, rgba(6, 11, 26, 0.76) 4%, rgba(6, 11, 26, 0.52) 34%, transparent 50%),
+        radial-gradient(ellipse at 50% 32%, transparent 45%, rgba(6, 11, 26, 0.75));
+}
+
+.vault-veil-low { background: linear-gradient(0deg, rgba(6, 11, 26, 0.96) 8%, rgba(6, 11, 26, 0.8) 40%, transparent 66%); }
+
+.vault-veil-left,
+.vault-veil-right,
+.vault-veil-full { background: rgba(6, 11, 26, 0.84); }
+
+@media (min-width: 1024px) {
+    .vault-veil-left { background: linear-gradient(90deg, rgba(6, 11, 26, 0.94) 30%, rgba(6, 11, 26, 0.72) 46%, transparent 66%); }
+    .vault-veil-right { background: linear-gradient(270deg, rgba(6, 11, 26, 0.96) 42%, rgba(6, 11, 26, 0.88) 60%, transparent 76%); }
+}
+
+/* Forged plate: the page's one gilded button. */
+.vault-plate {
+    position: relative;
+    background: linear-gradient(#f0d492, #c9a44c 48%, #9c7a2e);
+    clip-path: polygon(18px 0, calc(100% - 18px) 0, 100% 50%, calc(100% - 18px) 100%, 18px 100%, 0 50%);
+    transition: filter 0.15s;
+}
+
+.vault-plate::after {
+    content: '';
     position: absolute;
-    inset: -18%;
-    border-radius: 50%;
-    background: radial-gradient(circle,
-        rgba(124, 196, 255, 0.34) 0%,
-        rgba(124, 196, 255, 0.07) 46%,
-        rgba(124, 196, 255, 0) 72%);
-    filter: blur(10px);
+    inset: 4px 16px;
+    border-block: 1px solid rgba(29, 20, 3, 0.5);
 }
 
-/* Wordmark glow — the display face is thin, and picks up light from the seal. */
-.codex-wordmark { text-shadow: 0 0 46px rgba(124, 196, 255, 0.35); }
+.vault-plate:hover { filter: brightness(1.12); }
+
+/* Lettering keeps a dark halo wherever the scene shows through. */
+.vault-text { text-shadow: 0 1px 14px rgba(6, 11, 26, 0.95), 0 0 3px rgba(6, 11, 26, 0.8); }
 
 /* Live dot pulse. The glow lives on a pseudo-element so the animation touches
    only opacity and transform; box-shadow cannot be composited. */
@@ -76,7 +110,7 @@ html { scroll-behavior: smooth; }
     inset: 0;
     opacity: 0;
     transform: translateY(8px) scale(0.92);
-    color: #b6e4a8;
+    color: inherit;
 }
 
 .codex-flip.copied .codex-flip-face { opacity: 0; transform: translateY(-6px) scale(0.92); }
@@ -87,5 +121,7 @@ html { scroll-behavior: smooth; }
 
     .codex-live-dot::after { animation: none; }
 
-    .codex-flip-face { transition: none; }
+    .codex-flip-face,
+    .vault-veil,
+    .vault-backdrop canvas { transition: none; }
 }

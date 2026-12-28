@@ -2,7 +2,6 @@
 @inject('vaultStatus', 'App\\Services\\VaultStatus')
 @use('Illuminate\Support\Facades\View')
 @use('Illuminate\Support\HtmlString')
-@use('Illuminate\Support\Str')
 @php
     /*
      * Section content arrives already escaped, so these are echoed raw. The
@@ -52,7 +51,8 @@
     <link rel="icon" type="image/svg+xml" href="/logo.svg">
     <link rel="icon" type="image/png" sizes="128x128" href="/icon.png">
     <link rel="icon" type="image/jpeg" sizes="736x736" href="/icon.jpeg">
-    <link rel="apple-touch-icon" sizes="128x128" href="/icon.png">
+    {{-- iOS paints transparent icons black, so the home screen gets its own tile. --}}
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
     <link rel="shortcut icon" href="/favicon.ico">
 
     {{-- Sitewide entity graph: who publishes this, and what the site is. --}}
@@ -80,6 +80,7 @@
     ]"/>
 
     @stack('structured-data')
+    @stack('head')
 
     {{-- Ahead of the font CSS: the latin files render every page, and having
          them before first paint is what keeps the swap from reflowing. --}}
@@ -93,17 +94,19 @@
 <body class="bg-ink text-parchment font-sans antialiased">
     <a href="#content" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-[3px] focus:bg-ink-2 focus:border focus:border-gold/45 focus:text-parchment">Skip to content</a>
     <div class="codex-bg relative min-h-screen isolate overflow-hidden">
-        <header class="relative z-10 flex items-center justify-between gap-x-6 gap-y-3 flex-wrap px-5 py-5 border-b border-gold/25 sm:px-22 sm:py-6">
-            <a href="{{ route('home') }}" class="flex items-center gap-3.5 text-parchment no-underline">
-                <x-seal class="w-[34px] h-[34px]" stroke="1.6"/>
-                <span class="font-display text-[40px] leading-none tracking-[0.01em]">Azorsvault</span>
+        @yield('backdrop')
+
+        <header class="{{ View::yieldContent('header_class', 'relative border-b border-gold/25') }} z-10 flex items-center justify-between gap-x-6 gap-y-3 px-5 py-5 sm:px-10 lg:px-16">
+            <a href="{{ route('home') }}" class="flex min-h-11 items-center gap-3.5 text-parchment no-underline">
+                @unless (request()->routeIs('home'))
+                    <x-seal detailed class="w-13 h-13" stroke="2.4"/>
+                @endunless
+                <span class="font-display text-[28px] leading-none">Azorsvault</span>
             </a>
-            <nav class="flex flex-wrap items-center justify-end gap-x-5 gap-y-1.5 text-[14px] sm:gap-x-7 sm:text-[15px] tracking-[0.02em]">
-                <a href="{{ route('home') }}#incantations" class="text-parchment/72 hover:text-parchment transition-colors">Incantations</a>
-                <a href="{{ route('home') }}#sieve" class="text-parchment/72 hover:text-parchment transition-colors">The Sieve</a>
-                <a href="{{ route('home') }}#weighing" class="text-parchment/72 hover:text-parchment transition-colors">The Weighing</a>
-                <a href="{{ route('home') }}#keys" class="text-parchment/72 hover:text-parchment transition-colors">The {{ Str::title($vaultStatus->toolCountInWords()) }} Keys</a>
-                <a href="https://github.com/Binary-Hype" class="text-accent font-mono text-[13px] hover:opacity-80 transition-opacity">GitHub ↗</a>
+            <nav aria-label="Main" class="flex items-center gap-x-7 text-[18px]">
+                <a href="{{ route('home') }}#ask" class="hidden min-h-11 items-center hover:text-gold-bright transition-colors sm:inline-flex">Ask</a>
+                <a href="{{ route('home') }}#keys" class="hidden min-h-11 items-center hover:text-gold-bright transition-colors sm:inline-flex">The {{ $vaultStatus->toolCountInWords() }} keys</a>
+                <a href="{{ route('home') }}#connect" class="inline-flex min-h-11 items-center hover:text-gold-bright transition-colors">Connect</a>
             </nav>
         </header>
 
@@ -111,33 +114,29 @@
             @yield('content')
         </main>
 
-        <footer class="relative z-10 border-t border-gold/25 bg-ink/60 px-5 pt-12 pb-8 sm:px-22 sm:pt-16 sm:pb-9">
-            <div class="max-w-[1180px] mx-auto grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] gap-12 md:gap-18">
-                <div class="flex flex-col gap-3.5">
-                    <div class="flex items-center gap-3.5">
-                        <x-seal class="w-[30px] h-[30px]" stroke="1.6"/>
-                        <span class="font-display text-[42px] leading-none">Azorsvault</span>
+        <footer class="relative z-10 border-t border-gold/25 bg-ink px-5 pt-12 pb-8 sm:px-10 lg:px-16">
+            <div class="mx-auto flex max-w-[1180px] flex-col justify-between gap-10 md:flex-row">
+                <div class="flex items-center gap-4">
+                    <x-seal detailed class="w-16 h-16 shrink-0" stroke="2.2"/>
+                    <div class="flex flex-col gap-1.5">
+                        <span class="font-display text-[30px] leading-none">Azorsvault</span>
+                        <span class="text-[17px] text-parchment/65">Kept by one small server, and open at every hour</span>
                     </div>
-                    <p class="italic text-[17px] leading-snug text-parchment/55 max-w-[300px] m-0">Kept by one small server, and open at every hour.</p>
                 </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-10">
-                    <nav aria-label="Elsewhere" class="flex flex-col gap-3 text-base">
-                        <div class="font-mono text-[10.5px] tracking-[0.22em] uppercase text-gold mb-1">Elsewhere</div>
-                        <a href="https://modelcontextprotocol.io" class="text-parchment/65 hover:text-parchment transition-colors">The MCP specification</a>
-                        <a href="https://magic.wizards.com/en/rules" class="text-parchment/65 hover:text-parchment transition-colors">The Comprehensive Rules</a>
-                        <a href="https://scryfall.com/docs/api" class="text-parchment/65 hover:text-parchment transition-colors">Scryfall, who keeps the cards</a>
+                <div class="grid grid-cols-1 gap-8 text-[17px] sm:grid-cols-2 sm:gap-16">
+                    <nav aria-label="Elsewhere" class="flex flex-col gap-2.5">
+                        <a href="https://github.com/Binary-Hype" class="text-parchment/75 hover:text-parchment transition-colors">GitHub</a>
+                        <a href="https://modelcontextprotocol.io" class="text-parchment/75 hover:text-parchment transition-colors">The MCP specification</a>
+                        <a href="https://magic.wizards.com/en/rules" class="text-parchment/75 hover:text-parchment transition-colors">The Comprehensive Rules</a>
                     </nav>
-                    <nav aria-label="The fine print" class="flex flex-col gap-3 text-base">
-                        <div class="font-mono text-[10.5px] tracking-[0.22em] uppercase text-gold mb-1">The fine print</div>
-                        <a href="{{ route('imprint') }}" class="text-parchment/65 hover:text-parchment transition-colors">Imprint</a>
-                        <a href="{{ route('privacy') }}" class="text-parchment/65 hover:text-parchment transition-colors">Privacy Policy</a>
+                    <nav aria-label="The fine print" class="flex flex-col gap-2.5">
+                        <a href="https://scryfall.com/docs/api" class="text-parchment/75 hover:text-parchment transition-colors">Scryfall, who keeps the cards</a>
+                        <a href="{{ route('imprint') }}" class="text-parchment/75 hover:text-parchment transition-colors">Imprint</a>
+                        <a href="{{ route('privacy') }}" class="text-parchment/75 hover:text-parchment transition-colors">Privacy Policy</a>
                     </nav>
                 </div>
             </div>
-            <div class="max-w-[1180px] mx-auto mt-11 pt-5.5 border-t border-gold/16 flex flex-wrap justify-between gap-4 font-mono text-[11.5px] text-parchment/50">
-                <span>No pact with Wizards of the Coast. Card lore carried in from Scryfall.</span>
-                <span>© MMXXVI · The Azorsvault</span>
-            </div>
+            <p class="mx-auto mt-10 max-w-[1180px] border-t border-gold/20 pt-5 text-[15px] text-parchment/60">Azorsvault is unofficial and not affiliated with Wizards of the Coast. Card data comes from Scryfall.</p>
         </footer>
     </div>
 </body>

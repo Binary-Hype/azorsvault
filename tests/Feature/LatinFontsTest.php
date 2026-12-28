@@ -27,7 +27,7 @@ test('it preloads one file per rendered family and style', function () {
     $files = app(LatinFonts::class)->files();
 
     expect($files)->not->toBeEmpty()
-        ->and($files)->toHaveCount(6)
+        ->and($files)->toHaveCount(3)
         ->and($files)->each->toEndWith('.woff2')
         ->and($files)->toBe(array_values(array_unique($files)));
 });
@@ -83,7 +83,7 @@ test('it inlines only the basic-latin font faces', function () {
     $css = app(LatinFonts::class)->toStyleTag()->toHtml();
 
     expect($css)->toStartWith('<style>')
-        ->and(substr_count($css, '@font-face'))->toBe(7)
+        ->and(substr_count($css, '@font-face'))->toBe(6)
         ->and($css)->toContain('U+0000-00FF')
         ->and(strlen($css))->toBeLessThan(12000);
 });

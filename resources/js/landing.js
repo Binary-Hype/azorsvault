@@ -46,3 +46,65 @@ document.addEventListener('click', (event) => {
         copyWithFallback();
     }
 });
+
+// Setup tabs — one panel per AI app; arrow keys move between them.
+document.querySelectorAll('[data-tabs]').forEach((group) => {
+    const tabs = [...group.querySelectorAll('[role="tab"]')];
+
+    const select = (selected) => {
+        tabs.forEach((tab) => {
+            const active = tab === selected;
+            tab.setAttribute('aria-selected', String(active));
+            tab.tabIndex = active ? 0 : -1;
+            document.getElementById(tab.getAttribute('aria-controls')).hidden = !active;
+        });
+    };
+
+    tabs.forEach((tab, i) => {
+        tab.addEventListener('click', () => select(tab));
+        tab.addEventListener('keydown', (event) => {
+            const next = {
+                ArrowRight: tabs[(i + 1) % tabs.length],
+                ArrowLeft: tabs[(i - 1 + tabs.length) % tabs.length],
+                Home: tabs[0],
+                End: tabs[tabs.length - 1],
+            }[event.key];
+            if (!next) return;
+
+            event.preventDefault();
+            select(next);
+            next.focus();
+        });
+    });
+});
+
+// Veils — each section names the darkness its text needs behind it.
+const veils = [...document.querySelectorAll('[data-veil]')];
+if (veils.length) {
+    const sections = [...document.querySelectorAll('[data-uses-veil]')];
+
+    const updateVeil = () => {
+        const passed = sections.filter((section) => section.getBoundingClientRect().top <= innerHeight * 0.55);
+        const wanted = (passed.at(-1) ?? sections[0]).dataset.usesVeil;
+        veils.forEach((veil) => veil.classList.toggle('is-on', veil.dataset.veil === wanted));
+    };
+
+    updateVeil();
+    addEventListener('scroll', updateVeil, { passive: true });
+    addEventListener('resize', updateVeil);
+}
+
+// Vault door — three.js is heavy, so it loads after the page and only where it is used.
+// Without WebGL, or when saving data, the poster image stays in its place.
+const vaultDoor = document.querySelector('[data-vault-door]');
+if (vaultDoor && !navigator.connection?.saveData) {
+    const mount = () => import('./vault-door')
+        .then(({ mountVaultDoor }) => mountVaultDoor(vaultDoor))
+        .catch((error) => console.warn('The vault door stays a picture:', error));
+
+    if (document.readyState === 'complete') {
+        mount();
+    } else {
+        addEventListener('load', mount, { once: true });
+    }
+}
