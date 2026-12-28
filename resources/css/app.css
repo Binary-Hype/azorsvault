@@ -3,6 +3,7 @@
 
 @source '../**/*.blade.php';
 @source '../**/*.js';
+@source not '../../docs';
 
 @theme {
     /*
