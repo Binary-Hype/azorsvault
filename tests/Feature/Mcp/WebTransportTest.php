@@ -2,22 +2,42 @@
 
 use App\Models\Card;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Testing\TestResponse;
 
 uses(RefreshDatabase::class);
 
 /**
- * The MCP 2026-07-28 protocol era drops the initialize handshake: clients send
- * the protocol version as a header on every request instead. These tests pin the
+ * The MCP 2026-07-28 protocol era drops the initialize handshake: every request
+ * carries the protocol version and the client's capabilities in _meta instead,
+ * and mirrors its version, method and tool name as headers. These tests pin the
  * stateless path over real HTTP, which the tool-level tests never exercise.
+ *
+ * @param  array<string, mixed>  $params
  */
-const MCP_PROTOCOL_HEADERS = ['MCP-Protocol-Version' => '2026-07-28'];
+function statelessMcpRequest(string $method, array $params = []): TestResponse
+{
+    $headers = ['MCP-Protocol-Version' => '2026-07-28', 'Mcp-Method' => $method];
 
-test('it lists tools without an initialize handshake', function () {
-    $response = $this->withHeaders(MCP_PROTOCOL_HEADERS)->postJson('/mcp/mtg', [
+    if (isset($params['name'])) {
+        $headers['Mcp-Name'] = $params['name'];
+    }
+
+    return test()->withHeaders($headers)->postJson('/mcp/mtg', [
         'jsonrpc' => '2.0',
         'id' => 1,
-        'method' => 'tools/list',
+        'method' => $method,
+        'params' => [
+            ...$params,
+            '_meta' => [
+                'io.modelcontextprotocol/protocolVersion' => '2026-07-28',
+                'io.modelcontextprotocol/clientCapabilities' => (object) [],
+            ],
+        ],
     ]);
+}
+
+test('it lists tools without an initialize handshake', function () {
+    $response = statelessMcpRequest('tools/list');
 
     $response->assertOk();
 
@@ -35,14 +55,9 @@ test('it lists tools without an initialize handshake', function () {
 test('it calls a tool over the web transport', function () {
     Card::factory()->create(['name' => 'Lightning Bolt']);
 
-    $response = $this->withHeaders(MCP_PROTOCOL_HEADERS)->postJson('/mcp/mtg', [
-        'jsonrpc' => '2.0',
-        'id' => 2,
-        'method' => 'tools/call',
-        'params' => [
-            'name' => 'search-card',
-            'arguments' => ['name' => 'Lightning Bolt'],
-        ],
+    $response = statelessMcpRequest('tools/call', [
+        'name' => 'search-card',
+        'arguments' => ['name' => 'Lightning Bolt'],
     ]);
 
     $response->assertOk();
@@ -52,14 +67,9 @@ test('it calls a tool over the web transport', function () {
 });
 
 test('it reports a failed tool call as an error result', function () {
-    $response = $this->withHeaders(MCP_PROTOCOL_HEADERS)->postJson('/mcp/mtg', [
-        'jsonrpc' => '2.0',
-        'id' => 3,
-        'method' => 'tools/call',
-        'params' => [
-            'name' => 'search-card',
-            'arguments' => ['name' => 'Nonexistent Card'],
-        ],
+    $response = statelessMcpRequest('tools/call', [
+        'name' => 'search-card',
+        'arguments' => ['name' => 'Nonexistent Card'],
     ]);
 
     $response->assertOk();
@@ -69,11 +79,7 @@ test('it reports a failed tool call as an error result', function () {
 });
 
 test('it advertises the server over server/discover', function () {
-    $response = $this->withHeaders(MCP_PROTOCOL_HEADERS)->postJson('/mcp/mtg', [
-        'jsonrpc' => '2.0',
-        'id' => 4,
-        'method' => 'server/discover',
-    ]);
+    $response = statelessMcpRequest('server/discover');
 
     $response->assertOk();
 
@@ -100,11 +106,7 @@ test('it still initializes for clients on the previous protocol', function () {
 });
 
 test('it attaches the icon Link header on the stateless path', function () {
-    $response = $this->withHeaders(MCP_PROTOCOL_HEADERS)->postJson('/mcp/mtg', [
-        'jsonrpc' => '2.0',
-        'id' => 6,
-        'method' => 'tools/list',
-    ]);
+    $response = statelessMcpRequest('tools/list');
 
     $response->assertOk();
 
