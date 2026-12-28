@@ -33,16 +33,17 @@
     <meta property="og:title" content="{!! $ogTitle !!}">
     <meta property="og:description" content="{!! $ogDescription !!}">
     <meta property="og:url" content="{{ url()->current() }}">
-    <meta property="og:image" content="{{ url('/og-image.png') }}">
-    <meta property="og:image:type" content="image/png">
+    <meta property="og:image" content="{{ url('/og-image.jpg') }}">
+    <meta property="og:image:type" content="image/jpeg">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="The Azorsvault seal above the wordmark, with the MCP endpoint azorsvault.cards/mcp/mtg">
+    <meta property="og:image:alt" content="A candlelit stone hall with the Azorsvault seal as a round vault door, beside the words: Every Magic card is behind this door">
 
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="{!! $ogTitle !!}">
     <meta name="twitter:description" content="{!! $ogDescription !!}">
-    <meta name="twitter:image" content="{{ url('/og-image.png') }}">
+    <meta name="twitter:image" content="{{ url('/og-image.jpg') }}">
+    <meta name="twitter:image:alt" content="A candlelit stone hall with the Azorsvault seal as a round vault door, beside the words: Every Magic card is behind this door">
 
     <meta name="theme-color" content="#060b1a">
 

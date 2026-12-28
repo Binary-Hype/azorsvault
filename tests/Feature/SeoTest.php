@@ -108,13 +108,13 @@ test('pages carry social card metadata', function (string $routeName) {
 test('pages share a correctly sized social card', function (string $routeName) {
     $this->get(route($routeName))
         ->assertOk()
-        ->assertSee(url('/og-image.png'), false)
+        ->assertSee(url('/og-image.jpg'), false)
         ->assertSee('<meta property="og:image:width" content="1200">', false)
         ->assertSee('<meta property="og:image:height" content="630">', false);
 })->with(['home', 'imprint', 'privacy']);
 
 test('the social card asset exists at the size it advertises', function () {
-    $path = public_path('og-image.png');
+    $path = public_path('og-image.jpg');
 
     expect($path)->toBeFile();
     expect(getimagesize($path))->toMatchArray([0 => 1200, 1 => 630]);
