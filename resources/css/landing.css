@@ -1,7 +1,5 @@
 /* Azorsvault — irreducible styles (gradients, pseudo-elements, animations) */
 
-html { scroll-behavior: smooth; }
-
 /*
  * Page ground: ink with three low-opacity pools of light. Multi-stop
  * gradients, so not worth expressing as utilities.
@@ -96,6 +94,15 @@ html { scroll-behavior: smooth; }
     .vault-veil-right { background: linear-gradient(270deg, rgba(6, 11, 26, 0.96) 42%, rgba(6, 11, 26, 0.88) 60%, transparent 76%); }
 }
 
+/*
+ * Links within the page: the view sinks into the dark and comes back at its
+ * destination (resources/js/landing.js), instead of racing past every scene.
+ */
+::view-transition { background: var(--color-ink); pointer-events: none; }
+::view-transition-old(root) { animation: vault-dissolve 0.35s ease-in both; }
+::view-transition-new(root) { animation: vault-dissolve 0.65s 0.3s ease-out reverse both; }
+[data-jumping] .vault-veil { transition: none; }
+
 /* Forged plate: the page's one gilded button. */
 .vault-plate {
     position: relative;
@@ -157,8 +164,6 @@ html { scroll-behavior: smooth; }
 .codex-flip.copied .codex-flip-face-back { opacity: 1; transform: translateY(0) scale(1); }
 
 @media (prefers-reduced-motion: reduce) {
-    html { scroll-behavior: auto; }
-
     .codex-live-dot::after { animation: none; }
 
     .codex-flip-face { transition: none; }

@@ -97,7 +97,7 @@
     <div class="codex-bg relative min-h-screen isolate overflow-hidden">
         @yield('backdrop')
 
-        <header class="{{ View::yieldContent('header_class', 'relative border-b border-gold/25') }} z-10 flex items-center justify-between gap-x-6 gap-y-3 px-5 py-5 sm:px-10 lg:px-16">
+        <header class="{{ View::yieldContent('header_class', 'relative border-b border-gold/25') }} z-20 flex items-center justify-between gap-x-6 gap-y-3 px-5 py-5 sm:px-10 lg:px-16">
             <a href="{{ route('home') }}" class="flex min-h-11 items-center gap-3.5 text-parchment no-underline">
                 @unless (request()->routeIs('home'))
                     <x-seal detailed class="w-13 h-13" stroke="2.4"/>

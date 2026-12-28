@@ -168,7 +168,20 @@ export const mountVaultDoor = (canvas) => {
 
         const update = () => {
             const next = sectionInView();
-            if (dissolving || next === shown) {
+            if (next === shown) {
+                return;
+            }
+
+            /* A link within the page already fades the whole view. */
+            if ('jumping' in document.documentElement.dataset) {
+                snapshot.classList.remove('is-fading');
+                dissolving = false;
+                show(next);
+
+                return;
+            }
+
+            if (dissolving) {
                 return;
             }
 
@@ -232,6 +245,7 @@ export const mountVaultDoor = (canvas) => {
 
     let started;
     let previous;
+    let previousScroll = scrollY;
     renderer.setAnimationLoop((now) => {
         started ??= now;
         /* A long gap is a tab coming back, not a slow frame. */
@@ -242,8 +256,11 @@ export const mountVaultDoor = (canvas) => {
         }
 
         const time = (now - started) / 1000;
+        /* A leap (a link, the back button) is a cut: the camera is there already. */
+        const leapt = Math.abs(scrollY - previousScroll) > view.height;
+        previousScroll = scrollY;
         aim();
         animate(time);
-        draw(time, 1 - Math.exp(-5 * delta));
+        draw(time, leapt ? 1 : 1 - Math.exp(-5 * delta));
     });
 };
